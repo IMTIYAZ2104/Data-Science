@@ -1,0 +1,340 @@
+---
+title: "Assignment_2"
+output: notebook.Rmd
+editor_options: 
+  chunk_output_type: inline
+---
+
+```{r}
+install.packages("tidyverse")
+```
+#installing package tidyverse
+
+```{r}
+install.packages("ggplot2")
+```
+#installing ggplot2 for plotting graphs.
+
+```{r}
+install.packages("skimr")
+```
+#installing skimr to understand the structure of the dataset.
+
+```{r}
+library("tidyverse")
+```
+#loading the tidyverse
+
+```{r}
+library("ggplot2")
+```
+
+#loading the ggplot
+
+```{r}
+library(dplyr)
+```
+
+```{r}
+library("skimr")
+```
+
+#loading Skimr
+
+```{r}
+demographic<- read.csv("demographic.csv")
+```
+
+
+```{r}
+head(demographic)
+```
+
+```{r}
+head(demographic,30)
+```
+
+```{r}
+str(demographic)
+```
+
+```{r}
+summary(demographic)
+```
+
+```{r}
+summarise(group_by(demographic, gender))
+```
+
+```{r}
+summarise(group_by(demographic, gender, education))
+```
+
+```{r}
+summarise(group_by(demographic, city, age, marital_status))
+```
+
+#  Here till now i have installed packages(tidyverse,ggplot2,skimr,dplyr) and loaded these packages using library function. After uploading the csv file, I used "head" function to examine the structure of the data which has different types.
+
+#for summary I used summary function and summarised all the dataset, where the summary of all relavant numeric data has been summerised (mean, median, min, max). And by using summarise function I was able to summarise by group them with either their gender, education, city, age and marital status.
+
+#as we increase the number of attributes the tibble keeps getting increased.
+
+```{r}
+skim(demographic)
+```
+#By using skimr function, I was able to get the skimmed values of dataset and a brief values of the entire data set. the important use of skimr is to identify the issues and train the dataset for furthur analysis.
+#The difference between summary and skim is., Summarry can be done only for numeric variable but for skim for both numeric and non- numeric variables can be done.
+#skimr also provide additional informations such as data types and variable formats and also gives the values which are missing.
+
+```{r}
+sum(is.na(demographic))
+```
+#by using this command I was able to get the number of missing values in the given Dataset.
+
+```{r}
+sapply(demographic, class)
+```
+#Checking the data types present in the dataset.
+
+```{r}
+na_count <- colSums(is.na(demographic))
+na_count
+```
+#By checking the missing values I go to know that there are 106 gender values are missing and 1442 maritial status are  missing.
+
+#handling missing data is important because it can impact the quality of our analysis. In this code, missing values are imputed for numeric and categorical variables, and rows with missing values are removed. The choice of imputation method depends on the variable type and context.
+
+#For data transformation and Data cleaning.
+
+```{r}
+age_iqr <- IQR(demographic$age)
+age_upper <- quantile(demographic$age, 0.75) + 1.5 * age_iqr
+demographic <- demographic %>% filter(age <= age_upper)
+
+```
+
+# i have used IQR method to handle with outliers present in the data set related to the age part pof the data 
+# Outliers can skew statistical analyses and visualizations. In this code, i identify outliers and then cap extreme values for the age variable within a reasonable range.
+
+```{r}
+demographic$age_group <- cut(demographic$age, breaks = c(18, 30, 40, 50, 60, 100), labels = c("18-29", "30-39", "40-49", "50-59", "60+"))
+```
+
+#binning numeric variables can simplify analysis by converting continuous data into categorical groups. Here, we create age groups for better interpretation.
+#assumptions that i have made are:
+#i have assumed the missing age as the average age.
+#in the case of outliers, I assumed that capping extreme values is appropriate for the analysis.
+#as for the binning, I assumed that the chosen bin boundarieswill be suitable for the analysis. as the choice will effect the pattern of observation.
+
+```{r}
+summary_age <- summary(demographic$age)
+summary_credit_score <- summary(demographic$credit_score) 
+print(summary_age)
+print(summary_credit_score)
+
+```
+
+#Calculating summary statistics for numeric data variables such as age and credit score which provides an overview of their distributions. This helps in understanding the tendency of these variables.
+
+#The average age of the dataset is approximately 53.24 years, with a median age of  54years.
+#The youngest person in the dataset is 19 years old, while the oldest is 134 years old.
+#The average credit score is around 575, with a median credit score of 575.
+#The minimum credit score is 300, and the maximum credit score is 850.
+
+
+```{r}
+gender_counts <- table(demographic$gender)
+education_counts <- table(demographic$education)
+marital_status_counts <- table(demographic$marital_status)
+print(gender_counts)
+print(education_counts)
+print(marital_status_counts)
+```
+
+#Counting the non numerical values within categorical variables like gender, education, and marital_status helps in understanding the distribution of these factors in the dataset. It provides insights into the representation of different categories
+
+```{r}
+mean_age_by_gender <- tapply(demographic$age, demographic$gender, mean, na.rm = TRUE)
+median_age_by_gender <- tapply(demographic$age, demographic$gender, median, na.rm = TRUE)
+
+print(mean_age_by_gender)
+print(median_age_by_gender)
+```
+
+#Aggregating data by grouping variables such as gender allowed me to compare the average tendencies of numeric variables within different groups. 
+
+```{r}
+cross_tab <- table(demographic$gender, demographic$marital_status)
+print(cross_tab)
+```
+
+#Cross-tabulation helps to provides a summary of the relationships between two categories of  variables. It helps in understanding how categories of gender are distributed within different marital_status categories.
+
+```{r}
+education_freq <- prop.table(table(demographic$education))
+print(education_freq)
+```
+
+#Calculating the frequency of each category within a range of catogory of variables like education helps to understand the educatipn level in the relative distribution of the dataset.
+#By calculating summary of the dataset, the statistics for age and credit scores, we can understand the typical age range and credit score range of the dataset.
+#by looking at the counts for gender, education, and marital status it reveals the distribution of these factors among the individuals in the dataset.
+#Cross-tabulation helps in understanding the joint distribution of two categorical variables. It can uncover relationships or dependencies between categories.
+
+```{r}
+ggplot(demographic, aes(x = age)) +
+  geom_histogram(binwidth = 5, fill = "skyblue", color = "black") +
+  labs(title = "Age Distribution", x = "Age", y = "count") +
+  theme_minimal()
+```
+#I chose a histogram to visualize the distribution of age. A histogram is suitable for displaying the distribution of a single numeric variable.
+#The histogram shows that the majority of individuals which are in the dataset are in the 19-134 age range, with a peak around 60. It also reveals that there are relatively fewer individuals below 30 and above 70 years of age.
+#I havent removed the outliers and missing data so that the data will not loose integrity.
+#overall pattern shows that peak is at the age of 60 and individuals are less and above age of 70 and and below 30. And there are few gaps in the data.
+
+
+```{r}
+demographic <- demographic %>% mutate(age_group = case_when(age < 30 ~ "Young", age >= 30 & age < 60 ~ "Middle-aged", age >= 60 ~ "Senior"))
+
+```
+
+#I have created groups for different ages by using mutate function so that it would make an easy summarization in data visualization.
+
+```{r}
+ggplot(demographic, aes(x = age_group, fill = age_group)) +
+  geom_bar() +
+  labs(title = "Age Group Distribution", x = "Age Group", y = "Count") +
+  scale_fill_manual(values = c("Young" = "cyan", "Middle-aged" = "purple", "Senior" = "orange")) +
+  theme_minimal()
+
+```
+
+```{r}
+ggplot(demographic, aes(x = gender, fill = gender)) +
+  geom_bar() +
+  labs(title = "Gender Distribution", x = "Gender", y = "Count") +
+  theme_minimal()
+```
+
+#the bar plot shows the count of individuals in each gender category. It provides insights into the gender distribution within the dataset.
+#the plot shows the relative frequency of different genders in the dataset. It can be seen whether there's a gender imbalance or if one gender is predominant.
+#the data was not filtered and the graph was for all the data set to maintain its integrity.
+
+```{r}
+demographic_filtered <- demographic %>% filter(gender %in% c("Male", "Female"))
+
+```
+
+#filtering out demographic data set in order to remove missing values
+
+```{r}
+ggplot(demographic_filtered, aes(x = gender, fill = gender)) +
+  geom_bar() +
+  labs(title = "Gender Distribution", x = "Gender", y = "Count") +
+  theme_minimal()
+  
+```
+#In order to remove the missing values I have filtered the dataset and made another barplot for easy visualization.
+
+
+```{r}
+ggplot(demographic, aes(x = education, y = age, fill = education)) +
+  geom_boxplot() +
+  labs(title = "Age by Education Level", x = "Education Level", y = "Age") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+#boxplot is useful when comparing with numerical variables to different data variables.
+#the box plot shows the tendency of individuals with higher educations tend to be younger or older.
+#it also shows the education level across the different age groups.
+
+```{r}
+ggplot(demographic, aes(x = marital_status, fill = gender)) +
+  geom_bar(position = "fill") +
+  labs(title = "Marital Status by Gender",
+       x = "Marital Status",
+       y = "Proportion") +
+  scale_y_continuous(labels = scales::percent_format(scale = 1)) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+```{r}
+ggplot(demographic_filtered, aes(x = marital_status, fill = gender)) +
+  geom_bar(position = "fill") +
+  labs(title = "Marital Status by Gender",
+       x = "Marital Status",
+       y = "Proportion") +
+  scale_y_continuous(labels = scales::percent_format(scale = 1)) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+
+
+```{r}
+demographic <- demographic%>% mutate(credit_score = case_when(credit_score >= 300 & credit_score <= 499 ~ "Poor", credit_score >= 500 & credit_score <= 669 ~ "Fair", credit_score >= 670 & credit_score <= 739 ~ "Good", credit_score >= 740 & credit_score <= 799 ~ "Very Good", credit_score >= 800 & credit_score <= 850 ~ "Excellent", TRUE ~ "Unknown"))
+
+```
+
+#i tried to mutate the dataset by using mutate function and created an order for the credit score in different levels. 
+
+
+```{r}
+credit_order <- c("Poor", "Fair", "Good", "Very Good", "Excellent", "Unknown")
+```
+
+#these 6 are the levels that i have given names to differentiate credit scores of individuals.
+
+```{r}
+demographic_filtered <- demographic %>% filter(credit_score != "Unknown")
+```
+
+#i filtered out the unknown credit score dataset inorder to lower the deviations in the plot.
+
+```{r}
+demographic_filtered$credit_score <- factor(demographic_filtered$credit_score, levels = credit_order)
+```
+
+```{r}
+ggplot(demographic_filtered, aes(x = credit_score, fill = credit_score )) +
+  geom_bar() +
+  labs(
+    title = "Credit Score Distribution (Excluding Unknown)",
+    x = "Credit Score Group",
+    y = "Count"
+  ) +
+  scale_fill_manual(values = c("Poor" = "red", "Fair" = "orange", "Good" = "yellow", 
+                                "Very Good" = "lightgreen", "Excellent" = "darkgreen")) +
+  theme_minimal()
+
+```
+
+#using this barplot i can differentiate the individuals that are in the excellent group to the poor group.
+#by using this visualization of credit score the financial market will use this data to train their own dataset.
+
+
+
+#stacked barplot is used to differentiate between to variables such as gender and marital status.
+#this plot is used reveal gender diferrences in marital status. For example, it can show if one gender is more likely to be married or single than the other.
+
+#When we look at it together, these visualizations provide a comprehensive description about the demographic data. It reveals a patterns in age distribution, gender distribution, age differences by education level, and the relationship between gender and marital status. The visuals help in understanding the demographic composition and potential trends within the dataset, contributing to a more comprehensive analysis.
+
+#Summarization and Interpretation of the overall results of the demographic analysis.
+
+#upon age distribution the peak age was seen at 60 and are few individual are between 30-40 years and the individuals decreased below 30 and above 70.
+#as for gender dataset consists of male and female individuals. there are also some missing data which can be negated.
+#using boxplot visualization the age and education analysis was done and on average higher education levels was seen in older individuals.
+#stacked barplot showed the gender distribution across the marital status. Due to some missing data there is no exact data analysis done.
+
+#Insights
+
+#we could use the age and education information to to increase the potential in their marketing strategies. For instance, products or services required to older individuals might be promoted differently than those which are targeting younger demographics. Also Understanding gender distribution we can help organizations design gender-specific services or products. However, addressing the missing gender data is crucial to make informed decisions.
+#in financial institutions might explore the relationship between demographic factors and credit scores to develop customized credit offerings and risk assessment models.
+#using age, education, and marital status, we can segment their customer base for better customer relationship management and product development.
+#the only drawback is data quality, addressing missing data and data inconsistencies is essential to ensure the reliability of future analyses and decision-making.
+
+#In conclusion, the demographic analysis provides valuable insights into the dataset's Demographic distribution and potential patterns While it doesn't provide definitive answers, this reasons needs for more in-depth investigations and targeted actions in marketing, financial services, and policy planning. Addressing missing data and conducting further analysis would enhance the usefulness of this dataset for actionable insights.

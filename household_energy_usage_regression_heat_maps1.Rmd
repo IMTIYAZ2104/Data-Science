@@ -1,0 +1,610 @@
+---
+title: "Assignment 3"
+output: html_notebook
+---
+
+
+#Question 1
+
+
+# Install and load necessary libraries
+
+```{r}
+install.packages("ggplot2")
+install.packages("dplyr")
+install.packages("lmtest")
+install.packages("heatmaply")
+install.packages("olsrr")
+install.packages("Metrics")
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(lmtest)
+library(olsrr)
+library(Metrics)
+library(heatmaply)
+```
+
+# Load the dataset
+
+```{r}
+data <- read.csv("household_energy_usage_regression.csv")
+```
+
+# Step 1: Data Preprocessing and Cleaning
+
+# Display the count of NA values before removing them
+
+```{r}
+cat("NA values before preprocessing:\n")
+print(colSums(is.na(data)))
+```
+
+# Remove rows with any missing values
+
+```{r}
+data <- na.omit(data)
+
+```
+
+# Display the count of NA values after removing them
+
+```{r}
+cat("\nNA values after preprocessing:\n")
+print(colSums(is.na(data)))
+```
+
+
+# Remove duplicate records
+
+```{r}
+data <- unique(data)
+```
+
+# Display the first few rows of the dataset
+
+```{r}
+head(data)
+```
+
+# Check data types and missing values
+
+```{r}
+str(data)
+```
+
+# Calculate basic statistics for numeric columns
+
+```{r}
+summary(data)
+```
+
+```{r}
+selected_features <- data %>% select(kwh, temperatureF, humidity)
+```
+
+```{r}
+boxplot(data$humidity)
+```
+
+```{r}
+boxplot(data$kwh)
+```
+
+```{r}
+boxplot(data$temperatureF)
+```
+
+# Remove outliers using z-score
+
+```{r}
+z_scores <- scale(selected_features)
+outliers <- which(apply(z_scores, 1, function(x) any(abs(x) > 1.8)))
+data_cleaned <- selected_features[-outliers, ]
+```
+
+```{r}
+boxplot(data_cleaned$temperatureF)
+```
+
+```{r}
+boxplot(data_cleaned$humidity)
+```
+
+```{r}
+boxplot(data_cleaned$kwh)
+```
+
+
+# Create a bar chart for the 'kwh' variable
+
+```{r}
+ggplot(data, aes(x = factor(kwh))) +
+  geom_bar(fill = "blue", color = "cyan") +
+  labs(title = "Energy Consumption Bar Chart", x = "kwh", y = "Frequency")
+
+```
+
+# Step 2: Feature Selection and Engineering
+
+# Calculate the correlation matrix to examine feature correlations with 'kwh'
+```{r}
+correlation_matrix <- cor(data[, c("kwh", "temperatureF", "temperatureC", "humidity", "dewpointC")])
+print(correlation_matrix)
+```
+
+# Visualize the correlation matrix using a heatmap
+
+```{r}
+heatmaply(correlation_matrix, file = NULL)
+```
+
+#Positive correlations (values close to 1) indicate that the two variables tend to increase or decrease together. Negative correlations (values close to -1) indicate that one variable tends to increase while the other decreases. Values close to 0 suggest little to no linear correlation.
+
+#The heatmap makes it easy to visualize which variables are strongly correlated (either positively or negatively) and which are not. we can look for patterns and relationships between variables, which can provide insights into the data.
+
+#To understand the factors influencing predictions in a model, you typically need to look at the coefficients of a predictive model, such as linear regression coefficients, feature importances in machine learning models, or other relevant model-specific parameters. The interpretation of these coefficients will depend on the type of model you're using and the context of your analysis.
+
+# Feature engineering example: Extract 'month,' 'day,' and 'hour' from 'datetime'
+
+```{r}
+data$month <- as.numeric(format(as.POSIXlt(data$datetime), "%m"))
+data$day <- as.numeric(format(as.POSIXlt(data$datetime), "%d"))
+data$hour <- as.numeric(format(as.POSIXlt(data$datetime), "%H"))
+```
+
+# Re-check the correlation matrix with the new features
+
+```{r}
+correlation_matrix_updated <- cor(data[, c("kwh", "temperatureF", "temperatureC", "humidity", "dewpointC", "month", "day", "hour")])
+print(correlation_matrix_updated)
+```
+
+```{r}
+heatmaply(correlation_matrix_updated, file = NULL)
+```
+
+
+# Step 3: Building the Linear Regression Model
+
+# Split the data into a training set and a testing set
+
+```{r}
+set.seed(123)
+train_indices <- sample(1:nrow(data), 0.8 * nrow(data))
+train_data <- data[train_indices, ]
+test_data <- data[-train_indices, ]
+```
+
+# Fit a linear regression model using lm.fit
+
+```{r}
+x <- as.matrix(cbind(1, train_data[, c("temperatureF", "humidity")]))
+y <- train_data$kwh
+model <- lm.fit(x, y)
+```
+
+# Train a linear regression model using the training data
+
+```{r}
+lm_model <- lm(kwh ~ temperatureF + humidity + dewpointC, data = train_data)
+```
+
+##Interpreting the coefficients of a linear regression model is essential for understanding the factors influencing the predictions. we have trained a linear regression model to predict 'kwh' (energy consumption) based on features like 'temperatureF,' 'humidity,' and 'dewpointC.
+
+# Display a summary of the linear regression model
+
+```{r}
+summary(lm_model)
+```
+
+# Diagnostic plots
+
+```{r}
+ols_plot_resid_qq(model = lm_model)
+```
+
+```{r}
+ols_plot_resid_fit(lm_model)
+```
+
+# Interpret the coefficients and check model assumptions
+
+```{r}
+plot(lm_model)
+```
+
+```{r}
+bptest(lm_model)
+```
+
+
+# Step 4: Model Evaluation
+
+# Make predictions on the testing set
+
+```{r}
+predictions <- predict(lm_model, newdata = test_data)
+```
+
+# Evaluate the model's performance using appropriate metrics
+
+```{r}
+mae <- mae(predictions, test_data$kwh)
+mse <- mse(predictions, test_data$kwh)
+rmse <- sqrt(mse)
+```
+
+#rsquared <- R2(predictions, test_data$kwh)
+
+```{r}
+rsquared <- summary(lm_model)$r.squared
+cat("Mean Absolute Error (MAE):", mae, "\n")
+cat("Mean Squared Error (MSE):", mse, "\n")
+cat("Root Mean Squared Error (RMSE):", rmse, "\n")
+cat("R-squared (R^2):", rsquared, "\n")
+```
+
+# Visualizing the model's predictions vs. actual values
+
+```{r}
+ggplot(data = test_data, aes(x = kwh, y = predictions)) +
+  geom_point(color = "blue") +
+  geom_abline(intercept = 0, slope = 1, color = "red") +
+  labs(title = "Model Predictions vs. Actual Values", x = "Actual kwh", y = "Predicted kwh")
+
+```
+
+# Create a custom color palette
+
+```{r}
+custom_palette <- c("#0071F3", "#009E25")
+```
+
+# Create a ggplot with custom aesthetics
+
+```{r}
+ggplot(data_cleaned, aes(x = temperatureF, y = kwh)) +
+  geom_point(color = custom_palette[1], size = 3, alpha = 0.7) +
+  geom_smooth(method = "lm", se = FALSE, color = custom_palette[2], size = 1.5) +
+  labs(
+    title = "Energy Consumption vs. Temperature",
+    x = "Temperature (Fahrenheit)",
+    y = "Energy Consumption (kWh)",
+    subtitle = "Linear Regression Fit"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 18, hjust = 0.5, margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 14, hjust = 0.5, margin = margin(b = 20)),
+    plot.caption = element_text(size = 10, hjust = 0),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12),
+    legend.position = "none"  # Remove legend
+  )
+```
+
+#Positive Correlation: There is a clear positive correlation between energy consumption and temperature. As the temperature increases, the energy consumption also tends to increase. This suggests that temperature is a significant factor influencing energy usage.he relationship between energy consumption and temperature appears to be nonlinear.The scatter plot shows a slight curvature, indicating that the rate of increase in energy consumption is not constant across all temperature ranges.There is a noticeable variability in energy consumption at any given temperature. This suggests that factors other than temperature also contribute to energy usage.
+
+#There seems to be a temperature threshold around 75-80 degrees Fahrenheit where energy consumption starts to rise more rapidly. This could indicate a change in energy usage patterns as temperatures reach a certain level.
+
+#The scatter plot reveals a positive correlation between energy consumption and temperature, with a nonlinear relationship and variability in energy usage. Hidden patterns suggest potential temperature thresholds, confounding factors, and seasonal effects influencing energy consumption.
+
+```{r}
+ggplot(data_cleaned, aes(x = kwh)) +
+  geom_histogram(fill = "#009E25", color = "black", bins = 30) +
+  labs(
+    title = "Distribution of Energy Consumption",
+    x = "Energy Consumption (kWh)",
+    y = "Frequency",
+    subtitle = "Histogram",
+    caption = "Source: Household Energy Consumption Data"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 18, hjust = 0.5, margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 14, hjust = 0.5, margin = margin(b = 20)),
+    plot.caption = element_text(size = 10, hjust = 0),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12)
+  )
+
+```
+
+#The distribution of energy consumption is skewed to the right, with a longer tail on the right side. This indicates that there are more instances of lower energy consumption and fewer instances of higher energy consumption.The histogram shows a peak frequency around 1 kWh, suggesting that this is the most common energy consumption level.
+
+#The tail of the distribution extends to around 3 kWh, indicating that there are some cases of relatively high energy consumption.
+
+#The skewed distribution suggests that there may be a focus on energy efficiency measures, resulting in a higher proportion of lower energy consumption values.The peak frequency around 1 kWh could reflect typical usage patterns, such as daily household appliance usage or baseline energy consumption levels.
+
+#The histogram reveals a skewed distribution of energy consumption with a peak frequency around 1 kWh and a tail extending to 3 kWh. Hidden patterns suggest potential energy efficiency measures, typical usage patterns, and the presence of outliers.
+
+```{r}
+ggplot(data_cleaned, aes(x = humidity, y = kwh)) +
+  geom_point(color = "#AFC500", size = 3, alpha = 0.7) +
+  labs(
+    title = "Energy Consumption vs. Humidity",
+    x = "Humidity",
+    y = "Energy Consumption (kWh)",
+    subtitle = "Scatter Plot",
+    caption = "Source: Household Energy Consumption Data"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 18, hjust = 0.5, margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 14, hjust = 0.5, margin = margin(b = 20)),
+    plot.caption = element_text(size = 10, hjust = 0),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12),
+    legend.position = "none"  # Remove legend
+  )
+```
+
+#There appears to be a weak positive correlation between energy consumption and humidity. As humidity increases, there is a slight tendency for energy consumption to also increase. However, the relationship is not very strong, suggesting that humidity may not be a major driver of energy usage.The scatter plot shows a wide dispersion of data points, indicating that there is a lot of variability in energy consumption at any given humidity level. This suggests that other factors besides humidity play a more significant role in determining energy usage.
+
+#There are no clear patterns or trends in the scatter plot, such as clustering or distinct groupings. This suggests that the relationship between energy consumption and humidity is not straightforward and may be influenced by multiple interacting factors.
+
+#There could be humidity thresholds where energy consumption is more sensitive to changes in humidity. For instance, energy usage might increase more noticeably when humidity levels exceed a certain point due to increased cooling demands.The data may represent different regions or climates, where the relationship between energy consumption and humidity varies depending on local conditions and building characteristics.
+
+#The scatter plot reveals a weak positive correlation between energy consumption and humidity, with a wide dispersion of data points and no distinct patterns. Hidden patterns suggest potential humidity thresholds, confounding variables, and regional variations influencing energy usage.
+
+```{r}
+ggplot(data_cleaned, aes(x = temperatureF, y = kwh)) +
+  geom_boxplot(fill = "#B25A00") +
+  labs(
+    title = "Energy Consumption vs. Temperature",
+    x = "Temperature (Fahrenheit)",
+    y = "Energy Consumption (kWh)",
+    subtitle = "Boxplot",
+    caption = "Source: Household Energy Consumption Data"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 18, hjust = 0.5, margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 14, hjust = 0.5, margin = margin(b = 20)),
+    plot.caption = element_text(size = 10, hjust = 0),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12)
+  )
+```
+
+#The boxplots in the graph provide a visual summary of energy consumption patterns across different temperature ranges. Each boxplot represents the distribution of energy consumption for a specific temperature range, with the box indicating the interquartile range (IQR) and the whiskers extending to the minimum and maximum values.
+
+#There is a general upward trend in energy consumption as temperature increases. The median energy consumption (represented by the horizontal line inside each box) rises steadily from around 1.5 kWh at 65 degrees Fahrenheit to over 2.5 kWh at 90 degrees Fahrenheit. The width of the boxes and the length of the whiskers indicate the variability of energy consumption within each temperature range. The boxes tend to be wider and the whiskers longer at higher temperatures, suggesting that energy usage becomes more variable as temperatures rise. There are a few outliers visible as individual dots beyond the whiskers. These outliers represent unusually high or low energy consumption values for a given temperature range.
+
+#Temperature Thresholds: The boxplots suggest that there may be temperature thresholds where energy consumption patterns change. For instance, the median energy consumption increases more sharply between 75 and 80 degrees Fahrenheit, indicating a potential shift in usage patterns. The variability within temperature ranges suggests that factors other than temperature also influence energy consumption. These factors could include appliance usage, occupancy patterns, or building characteristics.
+
+#The boxplots reveal a positive correlation between energy consumption and temperature, with increasing median energy usage and variability at higher temperatures. Hidden patterns suggest potential temperature thresholds, confounding factors, and seasonal effects influencing energy consumption patterns.
+
+```{r}
+ggplot(data_cleaned, aes(x = temperatureF)) +
+  geom_density(fill = "#0071F3", color = "black") +
+  labs(
+    title = "Density of Temperature",
+    x = "Temperature (Fahrenheit)",
+    y = "Density",
+    subtitle = "Density Plot",
+    caption = "Source: Household Energy Consumption Data"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 18, hjust = 0.5, margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 14, hjust = 0.5, margin = margin(b = 20)),
+    plot.caption = element_text(size = 10, hjust = 0),
+    axis.title.x = element_text(size = 14, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 14, margin = margin(r = 10)),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12)
+  )
+```
+
+#The density plot shows a unimodal distribution of temperature, with a single peak around 75 degrees Fahrenheit. This indicates that the most common temperature range is between 70 and 80 degrees Fahrenheit.
+
+#The distribution appears to be roughly symmetric, with similar tails on both sides of the peak. This suggests that there is no significant skewness in the temperature data.
+
+#The unimodal distribution with a peak around 75 degrees Fahrenheit suggests that this temperature range may be considered comfortable or desirable for the region or population represented by the data. The moderate variability in temperature could reflect seasonal changes, with warmer temperatures during summer months and cooler temperatures during winter months. The overall temperature range and distribution could provide clues about the geographical location of the data, such as a temperate climate zone.
+
+#The density plot reveals a unimodal and symmetric distribution of temperature with moderate variability. Hidden patterns suggest potential temperature preferences, seasonal variations, and geographical influences on temperature patterns.
+
+
+
+# Step 5: Challenges and Final Remarks
+
+#In the linear regression summary, This is the value of 'kwh' when all other predictor variables are zero. It's often not directly interpretable in the context of our data but provides the baseline level of energy consumption.
+#Coefficient for 'temperatureF' represents the change in 'kwh' for a one-unit increase in temperature in Fahrenheit while holding other variables constant. If this coefficient is positive, it indicates that as the temperature increases, energy consumption tends to increase.
+#Coefficient for 'humidity' represents the change in 'kwh' for a one-unit increase in humidity, holding other variables constant. A positive coefficient suggests that as humidity increases, energy consumption tends to increase.
+#Coefficient for 'dewpointC' represents the change in 'kwh' for a one-unit increase in dew point temperature in Celsius while holding other variables constant. Again, a positive coefficient suggests that as dew point temperature increases, energy consumption tends to increase.
+#we have calculated several evaluation metrics, including Mean Absolute Error (MAE), Mean Squared Error (MSE), Root Mean Squared Error (RMSE), and R-squared (R^2). These metrics help quantify how well your model fits the data and makes predictions
+#MAE measures the average magnitude of errors. Lower MAE indicates better performance.
+#MSE is a measure of the average squared error. Lower MSE suggests better performance.
+#RMSE is the square root of MSE and provides a measure of the error in the same units as the target variable. Lower RMSE is better.
+#R-squared (R^2) measures the proportion of the variance in the dependent variable 'kwh' that is predictable from the independent variables. A higher R-squared suggests a better fit.
+
+#And for prdictions:
+#if the R-squared is high, it means that a significant portion of the variation in 'kwh' is explained by the model. The positive coefficients for temperature, humidity, and dew point temperature suggest that these weather-related factors have a positive correlation with energy consumption.
+
+#Challenges:
+#i have removed rows with missing values and duplicates. However, data cleaning can be more complex, and sometimes, I may need to impute missing values or handle outliers.
+
+#I created new features 'month,' 'day,' and 'hour' from the 'datetime' variable. However, it is essential to be cautious about creating too many features, as this can lead to overfitting. Also, the choice of features can significantly impact the model's performance.
+
+#In this case, we took a linear regression model, but there could be more complex relationships in the data that a linear model may not capture. Exploring other models like decision trees, random forests, or neural networks might be worthwhile.
+
+#Evaluating the model's performance is crucial. It's important to compare our model's performance with baseline models or alternative approaches to ensure it provides a real improvement in prediction accuracy.
+
+#Assumptions:
+#I checked some of the model assumptions like linearity (using the plot) and heteroskedasticity (using the Breusch-Pagan test). .
+
+#Depending on the nature of the data and the model, I might need to scale or transform variables. For example, standardizing or normalizing numerical features can improve model performance.
+
+#Finally, the process of data preparation and modeling is an iterative one. I may need to experiment with different feature sets, models, and parameters to improve prediction accuracy and gain a better understanding of the factors influencing energy consumption.
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# Question 2
+
+# Load necessary libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(caret)
+```
+
+# Install and load the pROC library
+
+```{r}
+install.packages("pROC")
+library(pROC)
+```
+
+# Load the dataset
+
+```{r}
+data <- read.csv("creditcard.csv")
+```
+
+# Explore the dataset
+```{r}
+summary(data)
+```
+
+```{r}
+str(data)
+```
+
+
+# Check for missing values
+
+```{r}
+any(is.na(data))
+```
+
+# Data Splitting: Separate data into training and testing sets
+
+```{r}
+set.seed(123)
+```
+
+# For reproducibility
+
+
+```{r}
+splitIndex <- createDataPartition(data$Class, p = 0.7, list = FALSE, times = 1)
+training_data <- data[splitIndex, ]  # 70% of the data for training
+testing_data <- data[-splitIndex, ]  # 30% of the data for testing
+```
+
+# Train a logistic regression model
+
+```{r}
+logistic_model <- glm(Class ~ ., data = training_data, family = "binomial")
+```
+
+# Summary of the logistic regression model
+
+
+```{r}
+summary(logistic_model)
+```
+
+# Model coefficients and their significance
+
+```{r}
+coef_table <- as.data.frame(summary(logistic_model)$coef)
+coef_table
+```
+
+#Intercept: The intercept represents the log-odds of the target variable when all predictor variables are zero. In this context, it's not directly interpretable because it's unlikely that all predictors are exactly zero.
+
+#Time: The coefficient for "Time" is very close to zero, and its p-value suggests that it's not statistically significant. This means that "Time" is not a strong predictor for the target variable.
+
+#Amount: The coefficient for "Amount" is positive (0.0008998), and the associated p-value (0.0481) suggests that it is statistically significant. This indicates that an increase in the transaction amount leads to a slight increase in the log-odds of the target variable (fraud).
+
+#V1, V2, ..., V28: The coefficients for the V1 to V28 variables have varying signs and magnitudes. The p-values associated with each coefficient indicate whether they are statistically significant in predicting the target variable. For example, V4 has a significant positive coefficient, meaning an increase in V4 leads to an increase in the log-odds of fraud.
+
+# Model performance evaluation
+
+```{r}
+predicted_probabilities <- predict(logistic_model, newdata = testing_data, type = "response")
+predicted_classes <- ifelse(predicted_probabilities > 0.5, 1, 0)  # 0.5 threshold
+```
+
+# Confusion matrix
+
+```{r}
+confusion_matrix <- confusionMatrix(factor(predicted_classes), factor(testing_data$Class))
+confusion_matrix
+```
+
+# Calculate accuracy, precision, recall, and F1 score
+
+```{r}
+accuracy <- confusion_matrix$overall["Accuracy"]
+precision <- confusion_matrix$byClass["Pos Pred Value"]
+recall <- confusion_matrix$byClass["Sensitivity"]
+f1_score <- 2 * (precision * recall) / (precision + recall)
+```
+
+# Print performance metrics
+
+```{r}
+cat("Accuracy:", accuracy, "\n")
+cat("Precision:", precision, "\n")
+cat("Recall:", recall, "\n")
+cat("F1 Score:", f1_score, "\n")
+```
+
+#Accuracy: The accuracy of the model is approximately 99.91%, indicating that it correctly classifies the vast majority of the cases.
+
+#Precision: The precision is approximately 99.93%, which means that when the model predicts a transaction as fraud (positive class), it is correct about 99.93% of the time.
+
+#Recall: The recall is approximately 99.98%, indicating that the model correctly identifies about 99.98% of actual fraud cases.
+
+#F1 Score: The F1 score is approximately 99.96%, which is a balanced measure of precision and recall. It indicates that the model is performing very well in terms of both false positives and false negatives.
+
+#Sensitivity: Sensitivity, also known as true positive rate, is approximately 99.98%. It quantifies the ability of the model to correctly identify fraud cases.
+
+#Specificity: Specificity is approximately 61.04%. It measures the ability of the model to correctly identify non-fraud cases.
+
+#Balanced Accuracy: The balanced accuracy is approximately 80.51%. It takes into account the imbalance between the two classes (fraud and non-fraud) and provides a more reliable measure of the model's performance in this context.
+
+#Kappa: The kappa coefficient is approximately 71.71%, indicating a substantial level of agreement between the model's predictions and the actual data.
+
+#These metrics collectively suggest that the logistic regression model is performing very well in identifying fraudulent credit card transactions while maintaining high accuracy and precision. However, it's important to note that the dataset might be imbalanced (as indicated by the low prevalence of the positive class), which can impact specificity and sensitivity.
+
+# Create a ROC curve
+
+```{r}
+roc_curve <- roc(predictor = predicted_probabilities, response = factor(testing_data$Class))
+```
+
+# Calculate AUC
+
+```{r}
+auc_value <- auc(roc_curve)
+```
+
+# Plot ROC curve and show AUC
+
+```{r}
+plot(roc_curve, print.auc = TRUE, print.auc.x = 0.75, print.auc.y = 0.3)
+```
+
+#An AUC (Area Under the Curve) value of 0.974 indicates that the logistic regression model has good discriminatory power. In the context of a ROC (Receiver Operating Characteristic) curve, the AUC represents the probability that the model will correctly classify a randomly chosen positive instance (fraud) as more likely than a randomly chosen negative instance (non-fraud).
+
+#An AUC of 1.0 would mean a perfect model, while an AUC of 0.5 would represent a model that is no better than random guessing. An AUC of 0.974 is significantly better than random, which suggests that the model has strong predictive power.
+
+#An AUC of 0.974 indicates that the model is effective at distinguishing between credit card fraud (positive instances) and non-fraud (negative instances) in the dataset. The higher the AUC, the better the model's performance in making these distinctions.

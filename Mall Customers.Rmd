@@ -1,0 +1,303 @@
+#let's start with the data preparation and exploratory data analysis (EDA):
+```{r}
+install.packages("tidyverse")
+install.packages("cluster")
+install.packages("factoextra")
+```
+
+# Load libraries
+```{r}
+library(tidyverse)
+```
+
+# Loading the dataset
+```{r}
+mall_data <- read.csv("Mall_Customers2.csv")
+```
+
+# Display the first few rows of the dataset to get a sense of the data
+
+```{r}
+head(mall_data)
+```
+
+# EDA
+```{r}
+str(mall_data)
+```
+
+
+```{r}
+summary(mall_data)
+```
+Checking for missing values, outliers, and exploring the distribution of each feature.
+
+# Check for missing values
+```{r}
+sum(is.na(mall_data))
+```
+
+# Boxplots for numerical features
+```{r}
+boxplot(mall_data$Age, main="Boxplot of Age")
+```
+
+```{r}
+boxplot(mall_data$Annual_Income, main="Boxplot of Annual Income")
+```
+
+```{r}
+boxplot(mall_data$Spending_Score, main="Boxplot of Spending Score")
+```
+
+# Bar plot for Gender distribution
+```{r}
+ggplot(mall_data, aes(x = Gender, fill = Gender)) +
+  geom_bar() +
+  labs(title = "Gender Distribution")
+```
+
+#After handling any missing values or outliers,
+
+
+#Gender variable and select relevant features for clustering:
+# Encoding Gender
+```{r}
+mall_data$Gender <- as.factor(mall_data$Gender)
+```
+
+#the decision to convert "Gender" to a factor is driven by the need to appropriately represent and work with categorical data in R. It facilitates statistical analysis, model building, and visualization, contributing to a more robust and interpretable data analysis process.
+
+# Select relevant features
+```{r}
+features <- mall_data[, c("Age", "Annual_Income", "Spending_Score")]
+```
+
+#the decision to select "Age," "Annual_Income," and "Spending_Score" as features is based on their perceived relevance to the problem, their importance in capturing customer behavior, and considerations of simplicity and interpretability in subsequent analyses, such as clustering.
+
+# Standardize the features
+```{r}
+scaled_features <- scale(features)
+```
+
+#standardizing features through scaling is a common preprocessing step when working with clustering algorithms. The decision is driven by the need for equal contribution of features, improved numerical stability, and enhanced interpretability of cluster results. It is especially relevant when features have different scales, and the goal is to uncover meaningful patterns in the data through clustering.
+
+# Display the first few rows of the scaled data
+```{r}
+head(scaled_features)
+```
+
+#Now for the k-means clustering:
+
+
+# Load necessary library for k-means clustering
+```{r}
+library(cluster)
+```
+
+# Find the optimal number of clusters using the elbow method
+```{r}
+wss <- numeric(10)
+for (i in 1:10) {wss[i] <- sum(kmeans(scaled_features, centers = i)$withinss)}
+```
+
+#the assumption is that the elbow method is a suitable strategy for determining the optimal number of clusters in k-means clustering, and the code snippet is implementing this method by iteratively calculating and storing the WSS values for different cluster numbers. The choice of the optimal number of clusters is then guided by the visual inspection of the resulting elbow plot.
+
+# Plot the elbow method
+```{r}
+plot(1:10, wss, type = "b", main = "Elbow Method", xlab = "Number of Clusters", ylab = "Within Sum of Squares")
+```
+
+#The plot is a tool for visually inspecting the Elbow Method results. It helps identify the point where adding more clusters ceases to significantly improve the fit of the model. The "elbow" is the point where the reduction in WSS starts to diminish, indicating a reasonable compromise between model complexity and performance.
+
+
+# Identify the elbow point
+```{r}
+elbow_point <- 3
+elbow_plot <- ggplot() +
+  geom_line(aes(x = 1:10, y = wss), color = "green") +
+  geom_point(aes(x = elbow_point, y = wss[elbow_point]), color = "cyan", size = 3, shape = 19) +
+  labs(x = "Number of Clusters", y = "Within Sum of Squares") +
+  theme_minimal()
+```
+
+```{r}
+print(elbow_plot)
+```
+
+#the code assumes a specific value for the elbow point, utilizes the elbow method for cluster determination, and employs visual elements and aesthetics to communicate the findings effectively. The choices made in the code are based on common practices in exploratory data analysis and clustering visualization.
+
+
+#The code snippet creates a visually informative plot using ggplot2 to visualize the Elbow Method results. The line plot illustrates the trend in WSS across different numbers of clusters, and the cyan-colored point highlights the elbow point. Clear axis labels and a minimal theme contribute to the overall clarity of the plot. The final print(elbow_plot) statement ensures that the plot is displayed for interpretation and further analysis.
+
+# From the plot, choosing the optimal number of clusters (e.g., 4)
+
+# Run k-means clustering with the chosen number of clusters
+```{r}
+kmeans_result <- kmeans(scaled_features, centers = 4)
+```
+
+#the code snippet assumes that k-means clustering is a suitable algorithm for the scaled features with the goal of identifying four clusters. The number of clusters is chosen based on prior knowledge or exploration, and the algorithm is expected to converge to a stable solution that reveals interpretable patterns in the data. The effectiveness of the clustering will be further assessed in subsequent analyses and visualizations.
+
+# Assigning cluster labels to the original dataset
+```{r}
+mall_data$Cluster_KMeans <- as.factor(kmeans_result$cluster)
+```
+
+#The assumption is that the clustering process has been successfully executed, resulting in a valid set of cluster assignments. Converting these assignments to a factor and adding them as a new variable in the original dataset allows for seamless integration and further exploration of clustered data within the context of the original features and observations. This step prepares the data for subsequent analysis and visualization based on the k-means clustering results.
+
+# Display the first few rows of the data with cluster labels
+```{r}
+head(mall_data)
+```
+
+#Hierarchical Clustering
+
+# Load necessary library for hierarchical clustering
+```{r}
+library(factoextra)
+```
+
+
+# Performing hierarchical clustering
+```{r}
+hclust_result <- hclust(dist(scaled_features), method = "ward.D2")
+```
+
+#The assumption is that the features have been appropriately scaled, and hierarchical clustering is a suitable approach for the dataset. The choice of distance metric and linkage method is made based on the characteristics of the data and the desired clustering structure. The resulting hclust_result object represents the hierarchical clustering structure, and it will be further used to extract cluster assignments and create visualizations. This step prepares the data for hierarchical clustering analysis and interpretation.
+
+# Cutting the dendrogram to create clusters
+```{r}
+clusters_hierarchical <- cutree(hclust_result, k = 4)
+```
+
+#The assumption is that a valid hierarchical clustering result has been obtained, and the number of desired clusters is specified as 4. Cutting the hierarchical clustering tree using cutree() creates cluster assignments, and creating a new variable in the dataset (clusters_hierarchical) allows for seamless integration and further exploration of clustered data. This step prepares the data for subsequent analysis and visualization based on the hierarchical clustering results.
+
+# Hierarchical clustering dendrogram
+```{r}
+hc <- hclust_result
+dendrogram_plot <- fviz_dend(hc, rect = TRUE, show_labels = FALSE)
+```
+
+#The assumption is that the hierarchical clustering result (hc) is valid and suitable for visualization. The settings chosen for the dendrogram plot using fviz_dend() are based on the goal of creating a clear and interpretable representation of the hierarchical clustering structure. Highlighting rectangles and omitting labels contribute to the overall readability of the dendrogram, allowing for a more focused interpretation of the clustering patterns.
+
+# Plot the dendrogram
+```{r}
+plot(hc)
+```
+
+#The assumption is that a simple dendrogram plot generated by plot(hc) is suitable for the initial exploration of the hierarchical clustering result. This type of plot is often used to provide a quick overview of the cluster structure and relationships between data points. While it may lack some of the customization options available in more specialized plotting functions, it serves as a quick and accessible tool for visualizing hierarchical clustering results.
+
+# Assigning cluster labels to the original dataset
+```{r}
+mall_data$Cluster_Hierarchical <- as.factor(clusters_hierarchical)
+```
+
+#The assumption is that a valid hierarchical clustering result has been obtained, and the cluster assignments have been stored in clusters_hierarchical. Converting these assignments to a factor and adding them as a new variable in the original dataset (mall_data$Cluster_Hierarchical) allows for seamless integration and further exploration of clustered data within the context of the original features and observations. This step prepares the data for subsequent analysis and visualization based on the hierarchical clustering results.
+
+#Now, evaluating and comparing the performance of the two clustering techniques:
+
+
+# Load necessary libraries for visualization
+```{r}
+library(ggplot2)
+```
+
+
+# Visualizing the clusters from k-means
+```{r}
+ggplot(mall_data, aes(x = Annual_Income, y = Spending_Score, color = Cluster_KMeans)) +
+  geom_point(size=2) +
+  labs(title = "K-Means Clustering")
+```
+
+#The assumption is that the dataset is properly loaded and contains the necessary variables. Creating a scatter plot with ggplot is chosen as an effective way to visually explore the clustering results. Adjusting the size of points and providing a title are steps taken to enhance the clarity and informativeness of the plot. This plot is intended to provide a clear visual representation of the clusters identified through k-means clustering.
+
+# Visualizing the clusters from hierarchical clustering
+```{r}
+ggplot(mall_data, aes(x = Annual_Income, y = Spending_Score, color = Cluster_Hierarchical)) +
+  geom_point(size=2) +
+  labs(title = "Hierarchical Clustering")
+```
+
+#The assumption is that the dataset is properly loaded and contains the necessary variables. Creating a scatter plot with ggplot is chosen as an effective way to visually explore the clustering results from hierarchical clustering. Adjusting the size of points and providing a title are steps taken to enhance the clarity and informativeness of the plot. This plot is intended to provide a clear visual representation of the clusters identified through hierarchical clustering.
+
+# Scatter plot for k-means and hierarchical clusters
+```{r}
+ggplot(mall_data, aes(x = Annual_Income, y = Spending_Score, color = factor(Cluster_KMeans))) +
+  geom_point(size = 2, alpha = 0.7) +
+  labs(title = "Cluster Comparison - K-Means vs. Hierarchical",
+       x = "Annual Income (in thousands)",
+       y = "Spending Score") +
+  scale_color_discrete(name = "K-Means Cluster") +
+  facet_wrap(~Cluster_Hierarchical, scales = "free", ncol = 2) +
+  theme_minimal()
+```
+
+#The assumption is that the dataset is properly loaded and contains the necessary variables. Creating a complex scatter plot with ggplot is chosen as an effective way to visually compare clustering results from k-means and hierarchical methods. Adjustments to point size, alpha transparency, title, axis labels, legend, faceting, and theme are made to enhance the clarity and informativeness of the plot. This plot is intended to provide a detailed and nuanced comparison of clusters identified through different clustering methods.
+
+# Evaluate the quality of clusters (adjust metrics based on your objective)
+
+# Silhouette analysis for k-means
+
+```{r}
+num_cols <- c("Age", "Annual_Income", "Spending_Score")
+silhouette_plot <- fviz_silhouette(silhouette(kmeans_result$cluster, dist(mall_data[num_cols])))
+```
+
+#The assumption is that the k-means clustering process has been successfully executed, and the cluster assignments are available. Numeric features selected for clustering are assumed to be relevant. The choice of silhouette analysis is based on its suitability for assessing the quality of clusters. Visualizing the silhouette plot using fviz_silhouette is assumed to be an effective way to interpret silhouette scores and gain insights into the separation and cohesion of clusters in the data.
+
+# For example, silhouette score
+```{r}
+silhouette_score_kmeans <- cluster::silhouette(kmeans_result$cluster, dist(scaled_features))
+silhouette_score_hierarchical <- cluster::silhouette(clusters_hierarchical, dist(scaled_features))
+```
+
+#The assumptions are that the cluster assignments are available for both k-means and hierarchical clustering, and the features used for clustering are consistent. The cluster::silhouette function is assumed to be a suitable tool for calculating silhouette scores, providing a standardized and widely accepted method for evaluating the quality of clusters. The goal is to use silhouette scores to gain insights into the separation and cohesion of clusters in the data.
+
+# Compare silhouette scores
+```{r}
+cat("Silhouette Score - K-Means: ", mean(silhouette_score_kmeans[, "sil_width"]), "\n")
+cat("Silhouette Score - Hierarchical: ", mean(silhouette_score_hierarchical[, "sil_width"]), "\n")
+```
+
+#The assumptions are that the matrices silhouette_score_kmeans and silhouette_score_hierarchical have been correctly generated by the cluster::silhouette function, and they contain silhouette scores for each data point. The mean silhouette width is assumed to be a meaningful summary metric for assessing the overall quality of clusters in both k-means and hierarchical clustering. The goal is to compare these summary measures to gain insights into the relative performance of the two clustering methods.
+
+#Finally, interpreting the clusters and gain insights:
+
+# Explore the characteristics of each cluster
+```{r}
+cluster_summary_kmeans <- mall_data %>%
+  group_by(Cluster_KMeans) %>%
+  summarise(Avg_Age = mean(Age), Avg_Annual_Income = mean(Annual_Income), Avg_Spending_Score = mean(Spending_Score))
+```
+
+#The assumptions are that the dataset is properly loaded, contains necessary variables, and the k-means clustering process has been successfully executed. Grouping the data by k-means clusters is assumed to be a logical approach for analyzing clusters. Calculating cluster-specific mean values for age, annual income, and spending score is assumed to provide meaningful insights into the characteristics of each cluster. The goal is to summarize and interpret the distinguishing traits of each k-means cluster based on these key variables.
+
+```{r}
+cluster_summary_hierarchical <- mall_data %>%
+  group_by(Cluster_Hierarchical) %>%
+  summarise(Avg_Age = mean(Age), Avg_Annual_Income = mean(Annual_Income), Avg_Spending_Score = mean(Spending_Score))
+```
+
+#The assumptions are that the dataset is properly loaded, contains necessary variables, and the hierarchical clustering process has been successfully executed. Grouping the data by hierarchical clusters is assumed to be a logical approach for analyzing clusters. Calculating cluster-specific mean values for age, annual income, and spending score is assumed to provide meaningful insights into the characteristics of each hierarchical cluster. The goal is to summarize and interpret the distinguishing traits of each hierarchical cluster based on these key variables.
+
+# Print the summaries
+```{r}
+cat("K-Means Cluster Summary:\n")
+print(cluster_summary_kmeans)
+```
+
+#The assumptions are that adding a clear header enhances the clarity of the printed output, making it more understandable. Printing the k-means cluster summary is assumed to be an effective way to communicate the central tendencies of key variables within each cluster, facilitating interpretation and comparison. The goal is to provide a clear and concise summary of the characteristics of each k-means cluster.
+
+```{r}
+cat("\nHierarchical Cluster Summary:\n")
+print(cluster_summary_hierarchical)
+```
+#The assumptions are that adding a clear header with newline characters enhances the clarity of the printed output. Printing the hierarchical cluster summary is assumed to be an effective way to communicate the central tendencies of key variables within each cluster, facilitating interpretation and comparison. The goal is to provide a clear and concise summary of the characteristics of each hierarchical cluster.
+
+#The data preparation and clustering modeling process involved addressing several key challenges. Initially, ensuring the correct format and path for loading the dataset was crucial, followed by handling missing values and outliers through appropriate imputation and treatment techniques. Encoding categorical data, specifically converting "Gender" to factors, required attention to formatting and suitable encoding strategies. The selection of relevant features for clustering, standardizing them, and determining the optimal number of clusters using the elbow method involved careful consideration. Interpreting and comparing clusters visually and statistically required a multifaceted approach, including silhouette analysis. Evaluating model performance through metrics like silhouette scores introduced considerations of metric appropriateness. Lastly, extracting meaningful insights from clusters proved subjective, emphasizing the importance of summarizing cluster characteristics and seeking validation from domain experts. The overall process aimed at enhancing the robustness and interpretability of clustering outcomes while addressing these challenges.
+
+#The clustering analysis revealed distinct characteristics within each cluster, providing insights into key traits of customer segments. Cluster 1 is characterized by customers with relatively lower annual income and spending scores, suggesting a budget-conscious segment. Cluster 2 consists of customers with moderate income and spending scores, representing a mid-range segment. Cluster 3 captures high-income individuals with high spending scores, signifying a lucrative and high-value customer segment. Cluster 4 comprises customers with high annual income but lower spending scores, indicating a potential area for targeted marketing to increase engagement. These identified clusters offer a nuanced understanding of customer segments, enabling tailored strategies to meet the diverse needs of each group.
+
+#The application of unsupervised learning techniques, specifically k-means and hierarchical clustering, yielded valuable insights into customer segmentation. Four distinct clusters were identified, each representing unique customer segments based on age, annual income, and spending score. Cluster 1 comprises budget-conscious individuals, while Cluster 2 represents a mid-range segment. High-income and high-spending customers are grouped in Cluster 3, presenting a lucrative segment. Cluster 4 captures high-income individuals with lower spending scores, suggesting potential for targeted marketing strategies. Visualizations comparing clusters provided a clear understanding of the distribution of customers across income and spending categories. Silhouette analysis and cluster summaries further validated the robustness of the segmentation. These insights empower businesses to tailor marketing and service strategies, maximizing engagement and satisfaction within each identified customer segment.

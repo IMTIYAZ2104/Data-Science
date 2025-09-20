@@ -1,0 +1,259 @@
+---
+title: "Assignment_1"
+output: notebook.Rmd
+editor_options: 
+  chunk_output_type: inline
+---
+
+```{r}
+install.packages("tidyverse")
+```
+#installing package tidyverse
+
+```{r}
+install.packages("ggplot2")
+```
+#installing ggplot2 for plotting graphs.
+
+```{r}
+install.packages("skimr")
+```
+#installing skimr to understand the structure of the dataset.
+
+```{r}
+library("tidyverse")
+```
+#loading the tidyverse
+
+```{r}
+library("ggplot2")
+```
+
+#loading the ggplot
+
+```{r}
+library("skimr")
+```
+
+#loading Skimr
+
+```{r}
+palmerpenguins<- read.csv("palmerpenguins.csv")
+```
+
+#Uploading the dataset, dataset has 8 variables in which 5 are numeric values and 3 are non-numeric values. In species we have 3 different penguins and 3 different Islands as well, each penguin is measurement is noted and a tabular note is formed for furthur analysis. 
+
+```{r}
+head(palmerpenguins)
+```
+
+```{r}
+head(palmerpenguins,30)
+```
+
+```{r}
+str(palmerpenguins)
+```
+
+```{r}
+summary(palmerpenguins)
+```
+
+```{r}
+summarise(group_by(palmerpenguins, species))
+```
+
+```{r}
+summarise(group_by(palmerpenguins, species, island))
+```
+
+```{r}
+summarise(group_by(palmerpenguins, species, island, sex))
+```
+
+
+
+#  Here till now i have installed packages(tidyverse,ggplot2,skimr) and loaded these packages using library function. After uploading the csv file, I used "head" function to examine the structure of the data which has different types of spicies in different islands. and with str function brief description of the dataset is provided.
+
+#for summary I used summary function and summarised all the dataset, where the summary of all relavant numeric data has been summerised (mean, median, min, max). And by using summarise function I was able to summarise by group them with either their spices or with both species and islands.
+#By summirising the dataset one species of penguin is been found all three island that is adelie.
+#As I increase group  by data variable I noticed that it does not shows just their names as 3 species (Adelie, Chinstrap,Gentoo), 3 islands(Biscoe, Dream, Torgersen) and 2 gender(Male adn female), but it represents as 13x3 tibble.
+
+```{r}
+skim(palmerpenguins)
+```
+#By using skimr function, I was able to get the skimmed values of dataset and a brief values of the entire data set. the important use of skimr is to identify the issues and train the dataset for furthur analysis.
+#The difference between summary and skim is., Summarry can be done only for numeric variable but for skim for both numeric and non- numeric variables can be done.
+#skimr also provide additional informations such as data types and variable formats and also gives the values which are missing.
+
+```{r}
+ggplot(palmerpenguins, aes(x = bill_length_mm, fill = species)) +
+  geom_histogram(binwidth = 1, color = "black") +
+  labs( x = "Bill Length (mm)",y = "Count", title = "Histogram of Bill Length",)
+```
+
+#From the histogram, we can see that the Adelie species has a peak at a relatively shorter bill length, the Chinstrap species has a peak at an intermediate bill length, and the Gentoo species has a peak at a longer bill length.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = bill_depth_mm, fill = species)) +
+  geom_histogram(binwidth = 1, color = "black") +
+  labs(x  = "Bill Depth (mm)", y = "Count", title = "Histogram of Bill Depth")
+```
+
+#We can observe the range of bill depths for each species, which can help in understanding the variation within each group.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = flipper_length_mm, fill = species)) +
+  geom_histogram(binwidth = 1, color = "black") +
+  labs(x = "Flipper Length (mm)",y = "Count",  title = "Histogram of Flipper Length")
+```
+
+# This histogram allows us to visualize the range of flipper lengths for each species, providing insights into the variation within each group.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = body_mass_g, fill = species)) +
+  geom_histogram(binwidth = 100, color = "black") +
+  labs(x = "Body Mass (g)",y = "Count", title = "Histogram of Body Mass")
+```
+
+#Penguin body masses are mostly on the lighter side, like a group of smaller penguins. But there are a few bigger penguins that stand out as heavier outliers in the group. This histogram allows us to visualize the range of body masses for each species, providing insights into the variation within each group.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = species, y = bill_length_mm, fill = species)) +
+  geom_boxplot() +
+  geom_jitter(position = position_jitter(width = 0.2), color = "brown", size = 2, alpha = 0.5) +
+  labs(x = "Species",y = "Bill Length (mm)",title = "Bill Length by Penguin Species")
+```
+
+#The jittered data points allow us to identify outliers within each species. The spread of bill lengths varies among species. Gentoo penguins have the widest spread, indicating greater variability in bill length within that species. Adelie penguins, on the other hand, have a relatively narrower spread, showcasing more consistent bill lengths within the species.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+
+ggplot(palmerpenguins, aes(x = species, y = bill_depth_mm, fill = species)) +
+  geom_boxplot() +
+  geom_jitter(position = position_jitter(width = 0.2), color = "yellow", size = 2, alpha = 0.5) +
+  labs(x = "Species",y = "Bill Depth (mm)",title = "Bill Depth by Penguin Species (with Jitter)")
+```
+
+#Gentoo penguins have the widest spread, indicating greater variability in bill depth within that species. Adelie penguins, on the other hand, have a relatively narrower spread, suggesting more consistent bill depths within the species.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = species, y = flipper_length_mm, fill = species)) +
+  geom_boxplot() +
+  geom_jitter(position = position_jitter(width = 0.2), color = "yellow", size = 2, alpha = 0.5) +
+  labs(x = "Species",y = "Flipper Length (mm)",title = "Flipper Length by Penguin Species")
+```
+
+#Gentoo penguins have the widest spread, indicating greater variability in flipper length within that species. Adelie penguins, on the other hand, have a relatively narrower spread, suggesting more consistent flipper lengths within the species.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = species, y = body_mass_g, fill = species)) +
+  geom_boxplot() +
+  geom_jitter(position = position_jitter(width = 0.2), color = "brown", size = 2, alpha = 0.5) +
+  labs(x = "Species",y = "Body Mass (g)",title = "Body Mass by Penguin Species")
+```
+
+#Gentoo penguins have the widest spread, indicating greater variability in body mass within that species. Adelie penguins, on the other hand, have a relatively narrower spread, suggesting more consistent body masses within the species.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+
+```{r}
+ggplot(data = palmerpenguins, aes(x = species)) +
+    geom_bar(aes(fill = species)) +
+  scale_fill_manual(values = c("red", "blue", "green")) +
+  labs(title = "Count of Penguins by Species", x = "Species", y = "Count")
+```
+
+#This bar plot displays penguin species distribution with Adelie, Gentoo, and Chinstrap categories on the x-axis and penguin counts on the y-axis. the Bars represent each species count, showing an overview of the dataset's species distribution. The count of penguins is highest in Adelie Species and lowest in Chinstrap.
+
+```{r}
+ggplot(data = palmerpenguins, aes(x = sex)) +
+  geom_bar(aes(fill = sex)) +
+  scale_fill_manual(values = c("red", "blue", "green")) +
+  labs(x = "Sex",y = "Count", title = "Count of Penguins by Sex")
+```
+
+#This bar plot displays the gender distribution of penguins, with "male" and "female" categories on the x-axis and penguin counts on the y-axis. The bars represent the respective counts, offering a concise overview of the gender composition within the dataset.
+
+```{r}
+ggplot(palmerpenguins, aes(x = island)) +
+  geom_bar(aes(fill = island)) +
+  scale_fill_manual(values = c("red", "blue", "green")) +
+  labs(x = "Island",y = "Count", title = "Count of Penguins by Island")
+```
+
+#This bar plot displays penguin counts across islands (Torgersen, Biscoe, Dream). The bars on the x-axis display the penguin count on each island, providing description into the distribution of penguins among these locations.
+
+```{r}
+ggplot(palmerpenguins, aes(x = year)) +
+  geom_bar(fill = "purple") +
+  labs( x = "Year",y = "Count", title = "Count of Penguins by Year")
+```
+
+#This bar plot visualizes the distribution of penguins based on the year of their observation, with "2007", "2008" and "2009" represented on the x-axis. The purple bars indicate the respective counts for each year. 21 The majority of the penguins belong to 2009.
+
+```{r}
+ggplot(palmerpenguins, aes(x = bill_length_mm, y = bill_depth_mm, color = species)) +
+  geom_point() +
+  labs(x = "Bill Length (mm)",y = "Bill Depth (mm)", title = "Scatter Plot of Bill Length vs. Bill Depth")
+```
+
+#The scatter plot reveals that the three penguin species (Adelie, Chinstrap, and Gentoo) have distinct clusters in terms of their bill length and bill depth. Penguins with longer bills also tend to have deeper bills.Each species has its characteristic range of bill length and bill depth values. For example, Adelie penguins generally have shorter bills with moderate depths, while Gentoo penguins tend to have longer bills with deeper depths. Chinstrap penguins fall in between.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = flipper_length_mm, y = body_mass_g, color = species)) +
+  geom_point() +
+  labs(x = "Flipper Length (mm)", y = "Body Mass (g)", title = "Scatter Plot of Flipper Length vs. Body Mass")
+```
+
+#The scatter plot reveals that the three penguin species (Adelie, Chinstrap, and Gentoo) have distinct clusters in terms of their flipper length and body mass. Each species has its characteristic range of flipper length and body mass values. For example, Gentoo penguins typically have longer flippers and higher body mass compared to Adelie and Chinstrap penguins, which have shorter flippers and lower body mass.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+
+```{r}
+ggplot(palmerpenguins, aes(x = bill_length_mm, y = flipper_length_mm, color = species)) +
+  geom_point() +
+  labs(x = "Bill Length (mm)",y = "Flipper Length (mm)", title = "Scatter Plot of Bill Length vs. Flipper Length")
+```
+
+#The scatter plot reveals that the three penguin species (Adelie, Chinstrap, and Gentoo) have distinct clusters in terms of their bill length and flipper length. Gentoo penguins typically have longer bills and longer flippers compared to Adelie and Chinstrap penguins, which have shorter bills and flipper lengths.
+#Removing the empty data could result in loss of critical information. what if data is missing due to a some issue, it may carry important insights about the dataset. Especially to maintain Transparency in the report.
+
+```{r}
+ggplot(palmerpenguins, aes(x = bill_depth_mm, y = body_mass_g, color = species)) +
+  geom_point() +
+  labs(x = "Bill Depth (mm)", y = "Body Mass (g)", title = "Scatter Plot of Bill Depth vs. Body Mass")
+```
+
+#The scatter plot reveals that the three penguin species (Adelie, Chinstrap, and Gentoo) have somewhat distinct clusters in terms of their bill depth and body mass. They can be separated based on these two features, but there is also some overlap, especially between Adelie and Chinstrap penguins. Gentoo penguins tend to have larger bill depths and body masses compared to Adelie and Chinstrap penguins. However, there is some overlap, making it important to consider other features for accurate species identification.
+---------------------------------------------------------------------------------------------------------------------------------------------
+#Final Report
+
+
+#The dataset contains information about penguins, including their species, the island they were found on, various physical measurements, body mass, sex, and the year of observation. To draw insights from this data, I have performed some basic exploratory data analysis (EDA) and below were the key findings:
+
+#The dataset includes three species of penguins: Adelie, Gentoo, and Chinstrap.Penguins are observed on three different islands: Torgersen, Biscoe, and Dream.
+
+#The dataset contains various physical measurements such as bill length, bill depth, flipper length, and body mass.
+
+#We can calculate summary statistics (mean, median, standard deviation) for these measurements to understand the average physical characteristics of the penguins.
+
+#The dataset includes information about the sex of the penguins.
+
+#We can analyze the distribution of males and females within each species.
+
+#There appear to be some missing values in the dataset, especially in the "sex" column.
+
+#We should identify the extent of missing data and decide how to handle it.
+
+#Using R and tidyverse for data analysis gave me an upper hand in many ways such as data manipulation, visualization, modeling. ggplot2 was also a key function which helped visuaize data in next level. Because R can run in the chunks we can focus directly where the error is found which was easy to understand and make quick changes.we can quickly generate a wide range of plots to explore and communicate our findings effectively. developing my skills in R will really be helpfull in my future endeavors.
+
+
